@@ -1,5 +1,7 @@
 # LedgerLite
 
+[![CI](https://github.com/sabih424/ledgerlite/actions/workflows/ci.yml/badge.svg)](https://github.com/sabih424/ledgerlite/actions/workflows/ci.yml)
+
 A full-stack budgeting app for bank transaction exports. Upload the CSV your bank gives you and LedgerLite:
 
 - parses it (quoted fields, `$1,234.56`, `(12.34)` negatives, ISO or `MM/DD/YYYY` dates) and reports every bad line by number instead of rejecting the file,
@@ -62,3 +64,7 @@ CI runs both on every push (`.github/workflows/ci.yml`).
 ## Results
 
 Measured numbers, and how they were measured, are in [RESULTS.md](RESULTS.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
