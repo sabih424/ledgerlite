@@ -40,9 +40,9 @@ class CsvParserTest {
     @Test
     void collectsBadRowsWithLineNumbersInsteadOfFailing() throws Exception {
         var r = parse("date,description,amount\n2026-13-01,X,-1\n2026-11-01,,-1\n2026-11-01,Y,abc\n"
-                + "2026-11-01,\"open,-1\n2026-11-01\n2026-11-02,GOOD,-1.00\n");
+                + "2026-11-01,\"open,-1\n2026-11-01\n2026-11-02,GOOD,-1.00\n02/30/2026,Z,-1\n2/30/2026,Z,-1\n");
         assertThat(r.rows()).hasSize(1);
-        assertThat(r.errors()).extracting(CsvParser.RowError::line).containsExactly(2, 3, 4, 5, 6);
+        assertThat(r.errors()).extracting(CsvParser.RowError::line).containsExactly(2, 3, 4, 5, 6, 8, 9);
         assertThat(r.errors().get(0).reason()).contains("date");
         assertThat(r.errors().get(2).reason()).contains("amount");
         assertThat(r.errors().get(3).reason()).contains("quote");

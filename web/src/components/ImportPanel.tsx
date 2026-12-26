@@ -26,7 +26,11 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
       <label>
         Import bank CSV
         <input type="file" accept=".csv,text/csv" disabled={busy}
-          onChange={(e) => void upload(e.target.files?.[0])} />
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // otherwise picking the same file again fires no change event
+            void upload(file)
+          }} />
       </label>
       {busy && <p>Importing…</p>}
       {error && <p role="alert" className="warn">{error}</p>}

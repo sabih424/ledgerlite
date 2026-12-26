@@ -152,6 +152,10 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.items[0].description").value("LOBLAWS REFUND"));
         mvc.perform(get("/api/transactions").param("month", "2026-11").param("size", "3").param("page", "2"))
                 .andExpect(jsonPath("$.items", hasSize(2)));
+        // page * size is past the int range here: an empty page, not a negative OFFSET.
+        mvc.perform(get("/api/transactions").param("month", "2026-11").param("size", "500").param("page", "5000000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(0)));
         mvc.perform(get("/api/transactions").param("month", "2026-11")
                         .param("categoryId", String.valueOf(categoryId("Dining"))))
                 .andExpect(jsonPath("$.total").value(3));

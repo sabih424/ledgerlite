@@ -44,7 +44,7 @@ public class LedgerRepository {
     }
 
     public List<Txn> transactions(LocalDate from, LocalDate to, Long categoryId, boolean uncategorizedOnly,
-                                  int limit, int offset) {
+                                  int limit, long offset) {
         StringBuilder sql = new StringBuilder(
                 "SELECT id, posted_on, description, amount_cents, category_id FROM txn WHERE posted_on >= ? AND posted_on < ?");
         if (uncategorizedOnly) sql.append(" AND category_id IS NULL");
