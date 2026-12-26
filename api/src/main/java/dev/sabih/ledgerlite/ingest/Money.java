@@ -5,6 +5,8 @@ import java.math.RoundingMode;
 
 /** Parses bank-export amounts into integer cents. Money is never handled as a double. */
 public final class Money {
+    private static final int MAX_LENGTH = 15;
+
     private Money() {}
 
     /**
@@ -28,8 +30,11 @@ public final class Money {
         }
         if (s.startsWith("$")) s = s.substring(1).trim();
         s = s.replace(",", "");
-        if (!s.matches("\\d+(\\.\\d{1,2})?")) {
-            throw new IllegalArgumentException("not a valid amount: \"" + raw.trim() + "\"");
+        // 12 digits is a trillion dollars: a limit keeps monthly sums inside a long and parsing cheap.
+        if (s.length() > MAX_LENGTH || !s.matches("\\d{1,12}(\\.\\d{1,2})?")) {
+            String shown = raw.trim();
+            if (shown.length() > 40) shown = shown.substring(0, 40) + "...";
+            throw new IllegalArgumentException("not a valid amount: \"" + shown + "\"");
         }
         long cents = new BigDecimal(s).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
         return negative ? -cents : cents;

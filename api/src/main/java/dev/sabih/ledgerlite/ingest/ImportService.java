@@ -20,7 +20,6 @@ public class ImportService {
                                int categorized, List<CsvParser.RowError> errors) {}
 
     static final int BATCH_SIZE = 1000;
-    private static final int MAX_ERRORS_RETURNED = 50;
 
     private final JdbcTemplate jdbc;
     private final LedgerRepository ledger;
@@ -39,11 +38,11 @@ public class ImportService {
         List<Long> categories = new ArrayList<>(rows.size());
         for (CsvParser.Row r : rows) categories.add(categorizer.categorize(r.description()));
 
-        int total = rows.size() + parsed.errors().size();
+        int total = rows.size() + parsed.rejected();
         Long batchId = jdbc.queryForObject(
                 "INSERT INTO import_batch (filename, rows_total, rows_inserted, rows_duplicate, rows_rejected) "
                         + "VALUES (?, ?, 0, 0, ?) RETURNING id",
-                Long.class, filename, total, parsed.errors().size());
+                Long.class, filename, total, parsed.rejected());
 
         int inserted = 0;
         int categorized = 0;
@@ -77,8 +76,6 @@ public class ImportService {
         int duplicates = rows.size() - inserted;
         jdbc.update("UPDATE import_batch SET rows_inserted = ?, rows_duplicate = ? WHERE id = ?",
                 inserted, duplicates, batchId);
-        List<CsvParser.RowError> errors = parsed.errors().size() > MAX_ERRORS_RETURNED
-                ? parsed.errors().subList(0, MAX_ERRORS_RETURNED) : parsed.errors();
-        return new ImportResult(batchId, total, inserted, duplicates, parsed.errors().size(), categorized, errors);
+        return new ImportResult(batchId, total, inserted, duplicates, parsed.rejected(), categorized, parsed.errors());
     }
 }

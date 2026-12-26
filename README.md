@@ -22,6 +22,8 @@ docker compose up -d --build
 
 Try it with `samples/nov-2026.csv`.
 
+There is no login, so both ports are open to this machine only, and the API answers only requests for the names in `ALLOWED_HOSTS` (default `localhost`). Put authentication in front before you serve it to anyone else.
+
 ## Architecture
 
 ```

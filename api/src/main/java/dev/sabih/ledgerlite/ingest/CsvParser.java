@@ -19,7 +19,11 @@ import java.util.Locale;
 public final class CsvParser {
     public record Row(int line, LocalDate postedOn, String description, long amountCents) {}
     public record RowError(int line, String reason) {}
-    public record Result(List<Row> rows, List<RowError> errors) {}
+    /** {@code errors} holds the first {@link #MAX_ERRORS}; {@code rejected} counts every bad line. */
+    public record Result(List<Row> rows, List<RowError> errors, int rejected) {}
+
+    static final int MAX_ROWS = 500_000;
+    static final int MAX_ERRORS = 50;
 
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
             DateTimeFormatter.ISO_LOCAL_DATE,
@@ -44,23 +48,27 @@ public final class CsvParser {
 
         String line;
         int lineNo = 1;
+        int rejected = 0;
         while ((line = reader.readLine()) != null) {
             lineNo++;
             if (line.isBlank()) continue;
+            if (rows.size() + rejected >= MAX_ROWS) {
+                throw new IllegalArgumentException("file has more than " + MAX_ROWS + " rows; split it into smaller files");
+            }
             List<String> fields;
             try {
                 fields = splitLine(line);
             } catch (IllegalArgumentException e) {
-                errors.add(new RowError(lineNo, e.getMessage()));
+                reject(errors, rejected++, lineNo, e.getMessage());
                 continue;
             }
             if (fields.size() < needed) {
-                errors.add(new RowError(lineNo, "expected at least " + needed + " columns, got " + fields.size()));
+                reject(errors, rejected++, lineNo, "expected at least " + needed + " columns, got " + fields.size());
                 continue;
             }
             String desc = fields.get(descCol).trim().replaceAll("\\s+", " ");
             if (desc.isEmpty()) {
-                errors.add(new RowError(lineNo, "description is empty"));
+                reject(errors, rejected++, lineNo, "description is empty");
                 continue;
             }
             if (desc.length() > 255) desc = desc.substring(0, 255);
@@ -68,19 +76,23 @@ public final class CsvParser {
             try {
                 date = parseDate(fields.get(dateCol).trim());
             } catch (IllegalArgumentException e) {
-                errors.add(new RowError(lineNo, e.getMessage()));
+                reject(errors, rejected++, lineNo, e.getMessage());
                 continue;
             }
             long cents;
             try {
                 cents = Money.parseCents(fields.get(amountCol));
             } catch (IllegalArgumentException | ArithmeticException e) {
-                errors.add(new RowError(lineNo, e.getMessage()));
+                reject(errors, rejected++, lineNo, e.getMessage());
                 continue;
             }
             rows.add(new Row(lineNo, date, desc, cents));
         }
-        return new Result(rows, errors);
+        return new Result(rows, errors, rejected);
+    }
+
+    private static void reject(List<RowError> errors, int before, int line, String reason) {
+        if (before < MAX_ERRORS) errors.add(new RowError(line, reason));
     }
 
     static LocalDate parseDate(String s) {
@@ -91,7 +103,7 @@ public final class CsvParser {
                 // try the next format
             }
         }
-        throw new IllegalArgumentException("not a valid date: \"" + s + "\"");
+        throw new IllegalArgumentException("not a valid date: \"" + (s.length() > 40 ? s.substring(0, 40) + "..." : s) + "\"");
     }
 
     private static int find(List<String> header, String... names) {
