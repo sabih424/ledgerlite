@@ -48,6 +48,10 @@ describe('App', () => {
     await userEvent.selectOptions(select, '1')
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/transactions/7',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ categoryId: 1 }) })))
+
+    fetchMock.mockImplementationOnce(() => reply({ detail: 'category 2 not found' }, 404))
+    await userEvent.selectOptions(select, '')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not change the category: category 2 not found')
   })
 
   it('moves to the next month across a year boundary', async () => {
@@ -63,6 +67,7 @@ describe('App', () => {
     await userEvent.upload(screen.getByLabelText('Import bank CSV'), file)
     expect(await screen.findByText(/Added 8 of 9 rows, rejected 1\. Auto-categorized 7\./)).toBeInTheDocument()
     expect(screen.getByText('Line 10: not a valid date: "2026-13-01"')).toBeInTheDocument()
+    expect(screen.getByLabelText('Import bank CSV')).toHaveValue('')
   })
 
   it('shows the API error message when loading fails', async () => {

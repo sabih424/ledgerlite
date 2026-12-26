@@ -110,7 +110,7 @@ public class ApiController {
         YearMonth ym = parseMonth(month);
         var from = ym.atDay(1);
         var to = ym.plusMonths(1).atDay(1);
-        return new Page<>(ledger.transactions(from, to, categoryId, uncategorized, size, page * size),
+        return new Page<>(ledger.transactions(from, to, categoryId, uncategorized, size, (long) page * size),
                 ledger.countTransactions(from, to, categoryId, uncategorized), page, size);
     }
 

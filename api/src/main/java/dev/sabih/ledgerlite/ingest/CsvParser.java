@@ -6,6 +6,7 @@ import java.io.Reader;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,8 +23,8 @@ public final class CsvParser {
 
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
             DateTimeFormatter.ISO_LOCAL_DATE,
-            DateTimeFormatter.ofPattern("MM/dd/yyyy", Locale.ROOT),
-            DateTimeFormatter.ofPattern("M/d/yyyy", Locale.ROOT));
+            // STRICT, or 02/30/2026 is quietly read as Feb 28 instead of being reported.
+            DateTimeFormatter.ofPattern("M/d/uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT));
 
     public Result parse(Reader input) throws IOException {
         List<Row> rows = new ArrayList<>();

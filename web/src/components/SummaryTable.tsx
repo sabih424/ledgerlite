@@ -25,8 +25,12 @@ export function SummaryTable({ summary, onSetBudget, onSelectCategory }: Props) 
       setError('Enter an amount like 250 or 250.00')
       return
     }
-    await onSetBudget(categoryId, cents)
-    setEditing(null)
+    try {
+      await onSetBudget(categoryId, cents)
+      setEditing(null)
+    } catch (e) {
+      setError(`Could not save the budget: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   return (
