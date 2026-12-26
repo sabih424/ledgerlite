@@ -7,7 +7,12 @@ import { shiftMonth } from './money'
 
 type Filter = { kind: 'all' } | { kind: 'uncategorized' } | { kind: 'category'; id: number }
 
-const thisMonth = () => new Date().toISOString().slice(0, 7)
+// Local time: toISOString() is UTC, so on the last evening of a month it would open the next one.
+const thisMonth = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export default function App({ initialMonth = thisMonth() }: { initialMonth?: string }) {
   const [month, setMonth] = useState(initialMonth)
@@ -28,27 +33,35 @@ export default function App({ initialMonth = thisMonth() }: { initialMonth?: str
       setTxns(t)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(`Could not load data: ${message(e)}`)
     }
   }, [month, filter, page])
 
   useEffect(() => { void load() }, [load])
   useEffect(() => {
-    api.categories().then(setCategories).catch((e: Error) => setError(e.message))
+    api.categories().then(setCategories).catch((e) => setError(`Could not load data: ${message(e)}`))
   }, [])
 
   const changeMonth = (delta: number) => { setMonth((m) => shiftMonth(m, delta)); setPage(0) }
   const changeFilter = (f: Filter) => { setFilter(f); setPage(0) }
 
   const recategorize = async (txnId: number, categoryId: number | null) => {
-    await api.recategorize(txnId, categoryId)
-    await load()
+    try {
+      await api.recategorize(txnId, categoryId)
+      await load()
+    } catch (e) {
+      setError(`Could not change the category: ${message(e)}`)
+    }
   }
 
   const applyRules = async () => {
-    const { updated } = await api.applyRules()
-    setNotice(`Rules categorized ${updated} transaction${updated === 1 ? '' : 's'}.`)
-    await load()
+    try {
+      const { updated } = await api.applyRules()
+      setNotice(`Rules categorized ${updated} transaction${updated === 1 ? '' : 's'}.`)
+      await load()
+    } catch (e) {
+      setError(`Could not re-run the rules: ${message(e)}`)
+    }
   }
 
   const filterLabel = filter.kind === 'all' ? 'All transactions'
@@ -66,7 +79,7 @@ export default function App({ initialMonth = thisMonth() }: { initialMonth?: str
         </div>
       </header>
 
-      {error && <p role="alert" className="warn">Could not load data: {error}</p>}
+      {error && <p role="alert" className="warn">{error}</p>}
       <ImportPanel onImported={() => void load()} />
 
       {summary && (
