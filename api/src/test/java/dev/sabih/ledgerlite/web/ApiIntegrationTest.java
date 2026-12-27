@@ -185,4 +185,23 @@ class ApiIntegrationTest {
                         .content("{\"pattern\": \"NETFLIX\", \"categoryId\": " + categoryId("Entertainment") + ", \"priority\": 0}"))
                 .andExpect(status().isConflict());
     }
+
+    @Test
+    void answersOnlyRequestsForItsOwnNames() throws Exception {
+        MockMvc filtered = MockMvcBuilders.webAppContextSetup(ctx).addFilters(ctx.getBean(LocalRequestFilter.class)).build();
+        filtered.perform(get("/api/categories").header("Host", "localhost:8081")).andExpect(status().isOk());
+        filtered.perform(get("/api/categories").header("Host", "other.example")).andExpect(status().isForbidden());
+        filtered.perform(multipart("/api/imports").file(file(NOV))
+                        .header("Host", "localhost:8081").header("Origin", "https://other.example"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void refusesHugeAmountsAsBadLines() throws Exception {
+        String csv = "date,description,amount\n2026-11-01,A," + "9".repeat(100_000) + "\n2026-11-02,B,-1.00\n";
+        mvc.perform(multipart("/api/imports").file(file(csv)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.inserted").value(1))
+                .andExpect(jsonPath("$.rejected").value(1));
+    }
 }

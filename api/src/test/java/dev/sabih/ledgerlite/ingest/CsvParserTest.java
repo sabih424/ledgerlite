@@ -59,4 +59,17 @@ class CsvParserTest {
         assertThatThrownBy(() -> parse("when,what\n2026-11-01,x\n")).hasMessageContaining("header");
         assertThatThrownBy(() -> parse("")).hasMessageContaining("empty");
     }
+
+    @Test
+    void keepsTheFirstErrorsAndCountsAll() throws Exception {
+        var r = parse("date,description,amount\n" + "x\n".repeat(60));
+        assertThat(r.errors()).hasSize(CsvParser.MAX_ERRORS);
+        assertThat(r.rejected()).isEqualTo(60);
+    }
+
+    @Test
+    void refusesFilesWithTooManyRows() {
+        assertThatThrownBy(() -> parse("date,description,amount\n" + "x\n".repeat(CsvParser.MAX_ROWS + 1)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("more than");
+    }
 }

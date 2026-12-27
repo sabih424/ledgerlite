@@ -18,7 +18,7 @@ class MoneyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "  ", "abc", "12.345", "1.2.3", "--5", "12,34a", "$"})
+    @ValueSource(strings = {"", "  ", "abc", "12.345", "1.2.3", "--5", "12,34a", "$", "1234567890123", "92233720368547758.07"})
     void rejectsBadAmounts(String raw) {
         assertThatThrownBy(() -> Money.parseCents(raw)).isInstanceOf(IllegalArgumentException.class);
     }
